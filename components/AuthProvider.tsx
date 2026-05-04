@@ -1,23 +1,13 @@
-"use client";
-
+﻿"use client";
 import { useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
-
+import { useRouter } from "next/navigation";
 export default function AuthProvider({ children }: { children: React.ReactNode }) {
-  const { fetchUser, initialized } = useAuth();
-
-  useEffect(() => { fetchUser(); }, [fetchUser]);
-
-  if (!initialized) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-sky-600 mx-auto mb-4" />
-          <p className="text-gray-500 text-sm">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
+  const { fetchUser, initialized, user, loading } = useAuth();
+  const router = useRouter();
+  useEffect(() => { fetchUser(); }, []);
+  useEffect(() => { if (initialized && !loading && !user) { router.push("/login"); } }, [initialized, user, loading, router]);
+  if (!initialized || loading) return (<div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center"}}><p style={{color:"#6b7280",fontSize:"14px"}}>Loading...</p></div>);
+  if (!user) return null;
   return <>{children}</>;
 }
