@@ -11,33 +11,48 @@ export default function AdminPage() {
   const [country, setCountry]             = useState("");
   const [ageGroup, setAgeGroup]           = useState("");
 
-  const handleExport = async () => {
-    setExporting(true);
-    setExportError(null);
-    setExportSuccess(false);
-    try {
-      const csv = await exportProfiles({
-        ...(gender   && { gender }),
-        ...(country  && { country_id: country.toUpperCase() }),
-        ...(ageGroup && { age_group: ageGroup }),
-      });
-      const blob = new Blob([csv], { type: "text/csv" });
-      const url  = URL.createObjectURL(blob);
-      const a    = document.createElement("a");
-      a.href     = url;
-      a.download = `profiles_${Date.now()}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      setExportSuccess(true);
-    } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      setExportError(msg || "Export failed. Please try again.");
-    } finally {
-      setExporting(false);
+ const handleExport = async () => {
+  setExporting(true);
+  setExportError(null);
+  setExportSuccess(false);
+  try {
+    const token = sessionStorage.getItem("access_token");
+    if (!token) {
+      window.location.href = "/login";
+      return;
     }
-  };
+
+    const params = new URLSearchParams();
+    if (gender)   params.append("gender", gender);
+    if (country)  params.append("country_id", country.toUpperCase());
+    if (ageGroup) params.append("age_group", ageGroup);
+
+    const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://gender-api-hng.onrender.com";
+    const res = await fetch(`${BASE_URL}/api/v1/profiles/export?${params}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    if (res.status === 401) { window.location.href = "/login"; return; }
+    if (res.status === 403) { setExportError("Admin access required."); return; }
+    if (!res.ok) { setExportError("Export failed. Please try again."); return; }
+
+    const csv = await res.text();
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement("a");
+    a.href     = url;
+    a.download = `profiles_${Date.now()}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    setExportSuccess(true);
+  } catch {
+    setExportError("Export failed. Please try again.");
+  } finally {
+    setExporting(false);
+  }
+};
 
   return (
     <div>

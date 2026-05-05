@@ -1,7 +1,7 @@
 ﻿"use client";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import Navbar from "@/components/Navbar";
+import Navbar from '../../components/Navbar'
 import { useAuth } from "@/hooks/useAuth";
 export default function ProfilesLayout({ children }: { children: React.ReactNode }) {
   const { user, loading, fetchUser } = useAuth();
